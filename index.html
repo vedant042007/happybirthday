@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="title" content="Happy birthday Sheena!">
+    <title>Happy birthday Sheena!</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Pacifico&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* ============================================
+           NUMBER LOCK SCREEN
+           ============================================ */
+        #lock-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: radial-gradient(circle at 20% 20%, #8d70d0 0%, transparent 28%), linear-gradient(135deg, #20163c 0%, #483179 52%, #251840 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        #lock-screen .lock-card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 28px;
+            padding: 40px 32px 36px;
+            width: 320px;
+            max-width: 90vw;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        #lock-screen .lock-icon {
+            font-size: 38px;
+            color: #f4c968;
+            margin-bottom: 10px;
+            animation: pulse-lock 2s infinite;
+        }
+
+        @keyframes pulse-lock {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+
+        #lock-screen h2 {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 4px;
+        }
+
+        #lock-screen .lock-sub {
+            color: rgba(255,255,255,0.5);
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+
+        .pin-dots {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 28px;
+        }
+
+        .pin-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.4);
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+
+        .pin-dot.filled {
+            background: #f4c968;
+            border-color: #f4c968;
+            box-shadow: 0 0 8px rgba(255, 77, 109, 0.6);
+        }
+
+        .pin-dot.shake {
+            animation: dot-shake 0.4s ease;
+        }
+
+        @keyframes dot-shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .numpad button {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            color: #fff;
+            font-size: 20px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            height: 60px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .numpad button:active,
+        .numpad button:hover {
+            background: rgba(255, 77, 109, 0.25);
+            transform: scale(0.95);
+            border-color: rgba(255, 77, 109, 0.4);
+        }
+
+        .numpad .btn-clear { font-size: 15px; color: rgba(255,255,255,0.6); }
+        .numpad .btn-del   { font-size: 18px; }
+        .numpad .btn-zero  { grid-column: 2; }
+
+        .lock-error {
+            margin-top: 18px;
+            font-size: 13px;
+            color: #ff6b6b;
+            min-height: 20px;
+            transition: opacity 0.3s;
+            opacity: 0;
+        }
+
+        .lock-error.show { opacity: 1; }
+
+        #lock-screen.unlocking {
+            animation: lock-fade-out 0.6s ease forwards;
+        }
+
+        @keyframes lock-fade-out {
+            0%   { opacity: 1; transform: scale(1); }
+            50%  { opacity: 0.6; transform: scale(1.04); }
+            100% { opacity: 0; transform: scale(1.08); pointer-events: none; }
+        }
+
+        .lock-hearts span {
+            position: absolute;
+            display: block;
+            font-size: 18px;
+            animation: float-heart 6s linear infinite;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes float-heart {
+            0%   { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10%  { opacity: 0.4; }
+            90%  { opacity: 0.15; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        #main-content { display: none; }
+
+        /* ============================================
+           SCRATCH MODAL — BIGGER & FIXED
+           ============================================ */
+        #scratch-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(0,0,0,0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        #scratch-inner {
+            position: relative;
+            background: #fff;
+            border-radius: 28px;
+            width: min(96vw, 600px);
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 44px 32px 36px;
+            box-shadow: 0 24px 60px rgba(255,77,109,0.22), 0 4px 24px rgba(0,0,0,0.15);
+            font-family: 'DM Sans', sans-serif;
+            box-sizing: border-box;
+        }
+
+        #scratch-inner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(circle, #b6a2e7 1.2px, transparent 1.2px);
+            background-size: 22px 22px;
+            opacity: 0.25;
+            pointer-events: none;
+            border-radius: 28px;
+        }
+
+        .sc-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #6c4bbd;
+            border: none;
+            color: #fff;
+            font-size: 17px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: transform 0.15s, background 0.15s;
+        }
+        .sc-close:hover { transform: scale(1.1); background: #e03055; }
+
+        .sc-hint {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            color: #6c4bbd;
+            margin: 0 0 16px;
+            letter-spacing: 0.3px;
+        }
+
+        #scratch-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 200px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 28px rgba(255,77,109,0.25);
+            cursor: crosshair;
+            background: linear-gradient(135deg, #ffe0e9, #ffc2d1);
+        }
+
+        #scratch-canvas {
+            display: block;
+            width: 100%;
+            border-radius: 20px;
+            touch-action: none;
+        }
+
+        /* Step 2 — Wish form */
+        #sc-step2 {
+            display: none;
+            text-align: center;
+            animation: sc-fadein 0.5s ease forwards;
+        }
+
+        @keyframes sc-fadein {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .sc-star  { font-size: 48px; margin-bottom: 6px; display: block; }
+
+        .sc-title {
+            font-size: 26px;
+            font-weight: 700;
+            color: #6c4bbd;
+            margin: 0 0 6px;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .sc-sub {
+            font-size: 13px;
+            color: #999;
+            margin: 0 0 20px;
+        }
+
+        #wish-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 2px solid #b6a2e7;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: #333;
+            background: #fff9fb;
+            min-height: 110px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            line-height: 1.6;
+            display: block;
+            margin-bottom: 14px;
+        }
+
+        #wish-input::placeholder { color: #ccc; }
+
+        #wish-input:focus {
+            border-color: #6c4bbd;
+            box-shadow: 0 0 0 4px rgba(255,77,109,0.1);
+        }
+
+        #send-wish-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 16px;
+            background: #6c4bbd;
+            color: #fff;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: transform 0.15s, box-shadow 0.15s, background 0.3s;
+            box-shadow: 0 6px 22px rgba(255,77,109,0.38);
+            letter-spacing: 0.3px;
+        }
+
+        #send-wish-btn i { font-size: 20px; color: #fff; }
+
+        #send-wish-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(255,77,109,0.5);
+        }
+
+        #send-wish-btn:active { transform: scale(0.97); }
+
+        #wish-sent-msg {
+            display: none;
+            margin-top: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #128C7E;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============ NUMBER LOCK SCREEN ============ -->
+    <div id="lock-screen">
+        <div class="lock-hearts" id="lock-hearts"></div>
+
+        <div class="lock-card">
+            <div class="lock-icon"><i class="fa-solid fa-lock"></i></div>
+            <h2>A little birthday secret</h2>
+            <p class="lock-sub">Enter your four-digit code to begin ✨</p>
+
+            <div class="pin-dots" id="pin-dots">
+                <div class="pin-dot" id="dot-0"></div>
+                <div class="pin-dot" id="dot-1"></div>
+                <div class="pin-dot" id="dot-2"></div>
+                <div class="pin-dot" id="dot-3"></div>
+            </div>
+
+            <div class="numpad">
+                <button class="btn-num" data-num="1">1</button>
+                <button class="btn-num" data-num="2">2</button>
+                <button class="btn-num" data-num="3">3</button>
+                <button class="btn-num" data-num="4">4</button>
+                <button class="btn-num" data-num="5">5</button>
+                <button class="btn-num" data-num="6">6</button>
+                <button class="btn-num" data-num="7">7</button>
+                <button class="btn-num" data-num="8">8</button>
+                <button class="btn-num" data-num="9">9</button>
+                <button class="btn-clear">CLR</button>
+                <button class="btn-num btn-zero" data-num="0">0</button>
+                <button class="btn-del">⌫</button>
+            </div>
+
+            <p class="lock-error" id="lock-error">That isn’t it — try once more.</p>
+        </div>
+    </div>
+
+    <!-- ============ MAIN BIRTHDAY CONTENT ============ -->
+    <div id="main-content">
+
+        <audio id="bday-audio" loop>
+            <source src="music.mp3" type="audio/mpeg">
+        </audio>
+
+        <div class="bg-bubbles">
+            <div class="bubble love-note" data-msg="You make every day brighter. ☀️"><i class="fa-solid fa-heart"></i></div>
+            <div class="bubble love-note" data-msg="Your smile is pure magic. ✨"><i class="fa-solid fa-star"></i></div>
+            <div class="bubble love-note" data-msg="Here’s to your beautiful next chapter. 🌙"><i class="fa-solid fa-heart"></i></div>
+            <div class="bubble love-note" data-msg="You deserve all the good things. 💫"><i class="fa-solid fa-star"></i></div>
+        </div>
+
+        <div id="toast-note" class="toast">Message</div>
+
+        <div id="wrapper">
+            <div class="flag__birthday">
+                <img src="./images/1.png" alt="" class="flag__left">
+                <img src="./images/1.png" alt="" class="flag__right">
+            </div>
+            
+            <div class="content">
+                <div class="left">
+                    <div class="title">
+                        <div class="title">
+    <div class="happy text-row">
+        <span style="--t: 0.1s;">H</span><span style="--t: 0.2s;">a</span><span style="--t: 0.3s;">p</span><span style="--t: 0.4s;">p</span><span style="--t: 0.5s;">y</span>
+    </div>
+    <div class="birthday text-row">
+        <span style="--t: 0.6s;">B</span><span style="--t: 0.7s;">i</span><span style="--t: 0.8s;">r</span><span style="--t: 0.9s;">t</span><span style="--t: 1.0s;">h</span><span style="--t: 1.1s;">d</span><span style="--t: 1.2s;">a</span><span style="--t: 1.3s;">y</span>
+    </div>
+    
+
+    <div class="hat">
+        <img src="./images/hat.png" alt="">
+    </div>
+</div>
+                    </div>
+                    
+                    <div class="date__of__birth pop-in-date">
+                        <span></span>
+                    </div>
+                    
+                    <div class="btn pop-in-btn">
+                        <button id="btn__letter" class="shimmer-btn">
+                            <span>Open your birthday note
+                            
+                            </span>
+                            <i class="fa-solid fa-envelope-open-heart"></i>
+                        </button>
+                    </div>
+
+                    <div class="extra-actions pop-in-btn">
+                        <button id="btn__cake" class="icon-btn" title="Blow the Candle"><i class="fa-solid fa-cake-candles"></i></button>
+                        <button id="btn__scratch" class="icon-btn" title="Surprise Gift"><i class="fa-solid fa-gift"></i></button>
+                    </div>
+                </div>
+
+                <div class="right">
+                    <div class="box__account slide-up-bottom">
+                        <div class="image float-anim">
+                            <img src="./images/r5.png" alt="Birthday Person">
+                        </div>
+                        <div class="name">
+                            <i class="fa-solid fa-heart beat"></i>
+                            <span>For the girl with the kindest heart</span>
+                            <i class="fa-solid fa-heart beat"></i>
+                        </div>
+                        
+                        <div class="balloon_one swing-right">
+                            <img src="./images/balloon1.png" alt="">
+                        </div>
+                        <div class="balloon_two swing-left">
+                            <img src="./images/balloon2.png" alt="">
+                        </div>
+                    </div>
+                    
+                    <div class="cricle scale-in">
+                        <div class="text__cricle">
+                            <span style="--i: 1;">h</span><span style="--i: 2;">a</span><span style="--i: 3;">p</span><span style="--i: 4;">p</span><span style="--i: 5;">y</span><span style="--i: 6;">-</span>
+                            <span style="--i: 7;">b</span><span style="--i: 8;">i</span><span style="--i: 9;">r</span><span style="--i: 10;">t</span><span style="--i: 11;">h</span><span style="--i: 12;">d</span><span style="--i: 13;">a</span><span style="--i: 14;">y</span><span style="--i: 15;">-</span>
+                        </div>
+                        <i class="fa-solid fa-heart center-heart"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="box__letter modal-box">
+                <div class="letter__border">
+                    <div class="close"><i class="fa-solid fa-xmark"></i></div>
+                    <div class="letter">
+                        <div class="title__letter"></div>
+                        <div class="content__letter">
+                            <div class="left">
+                                <img id="heart__letter" src="./images/mewmew.gif" alt="Cute birthday animation">
+                                <img class="heart heart_1" style="--t: 0.2s" width="20" src="./images/heart.png" alt="">
+                                <img class="heart heart_2" style="--t: 0.4s" width="20" src="./images/heart.png" alt="">
+                                <img class="heart heart_3" style="--t: 0.6s" width="20" src="./images/heart.png" alt="">
+                                <img class="heart heart_4" style="--t: 0.8s" width="20" src="./images/heart.png" alt="">
+                            </div>
+                            <div class="right">
+                                <div class="love__img">
+                                    <img src="./images/mewmew.gif" alt="Cute birthday animation" width="150">
+                                </div>
+                                <div class="text__letter">
+                                     <p></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cake-modal" class="modal-box">
+                <div class="letter__border cake-card">
+                    <div class="close btn-close-cake"><i class="fa-solid fa-xmark"></i></div>
+                    <h2 class="title__letter cake-title">Make a little wish ✨</h2>
+                    <div class="cake-container">
+                        <div class="cake-3d">
+                            <div class="cake-side"></div>
+                            <div class="cake-top">
+                                <div class="frosting"></div>
+                                <div class="candle" id="candle">
+                                    <div class="flame" id="flame"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="instruction">Tap the candle and make it count.</p>
+                    <p class="wish-text hidden">May this year be your loveliest one yet. ✨</p>
+                </div>
+            </div>
+
+            <!-- ============ SCRATCH CARD MODAL ============ -->
+            <div id="scratch-modal" class="modal-box">
+                <div id="scratch-inner">
+                    <button class="sc-close btn-close-scratch"><i class="fa-solid fa-xmark"></i></button>
+
+                    <!-- STEP 1: Scratch the card -->
+                    <div id="sc-step1">
+                        <p class="sc-hint">Scratch gently to reveal a little surprise ✦</p>
+                        <div id="scratch-wrap">
+                            <canvas id="scratch-canvas"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: Enter wish -->
+                    <div id="sc-step2">
+                        <span class="sc-star">🎉</span>
+                        <h2 class="sc-title">One wish, just for you</h2>
+                        <p class="sc-sub">Write the birthday wish you’re holding close 💖</p>
+                        <textarea id="wish-input" placeholder="Write your wish here... ✨" maxlength="500"></textarea>
+                        <button id="send-wish-btn">
+                            <i class="fa-solid fa-paper-plane"></i> Send My Wish
+                        </button>
+                        <p id="wish-sent-msg"></p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div><!-- /#main-content -->
+
+
+<script>
+    /* ============================================
+       ⚙️  CONFIGURATION — CHANGE THESE VALUES
+       ============================================ */
+    const CORRECT_PIN        = "2012"; // Change this to your desired 4-digit code
+    const TELEGRAM_BOT_TOKEN = "8648310210:AAELCM0i9ZsIw8InwEFsscR0M32qHSWGssc";
+    const TELEGRAM_CHAT_ID   = "6543993856";
+
+    /* ============================================
+       LOCK SCREEN LOGIC
+       ============================================ */
+    let enteredPin = "";
+    const maxLen = CORRECT_PIN.length;
+
+    // Floating hearts
+    const lockHeartsContainer = document.getElementById("lock-hearts");
+    const heartSymbols = ["❤️","💖","💗","💓","💝"];
+    for (let i = 0; i < 12; i++) {
+        const span = document.createElement("span");
+        span.textContent = heartSymbols[i % heartSymbols.length];
+        span.style.left = (Math.random() * 100) + "vw";
+        span.style.animationDelay = (Math.random() * 6) + "s";
+        span.style.animationDuration = (4 + Math.random() * 4) + "s";
+        lockHeartsContainer.appendChild(span);
+    }
+
+    function updateDots() {
+        for (let i = 0; i < maxLen; i++) {
+            const dot = document.getElementById("dot-" + i);
+            if (dot) dot.classList.toggle("filled", i < enteredPin.length);
+        }
+    }
+
+    function showError() {
+        const error = document.getElementById("lock-error");
+        const dots  = document.querySelectorAll(".pin-dot");
+        error.classList.add("show");
+        dots.forEach(d => d.classList.add("shake"));
+        setTimeout(() => {
+            error.classList.remove("show");
+            dots.forEach(d => d.classList.remove("shake"));
+        }, 2000);
+    }
+
+    function unlockPage() {
+        const lockScreen = document.getElementById("lock-screen");
+        lockScreen.classList.add("unlocking");
+        setTimeout(() => {
+            lockScreen.style.display = "none";
+            document.getElementById("main-content").style.display = "block";
+            let music = document.getElementById("bday-audio");
+            music.play().catch(() => {});
+            setTimeout(() => {
+                confetti({ particleCount: 250, spread: 100, origin: { y: 0.6 },
+                    colors: ['#ff4d6d','#ff758f','#fff','#ffd60a'], zIndex: 2000 });
+            }, 200);
+        }, 600);
+    }
+
+    function handleInput(num) {
+        if (enteredPin.length >= maxLen) return;
+        enteredPin += num;
+        updateDots();
+        if (enteredPin.length === maxLen) {
+            setTimeout(() => {
+                if (enteredPin === CORRECT_PIN) {
+                    unlockPage();
+                } else {
+                    showError();
+                    enteredPin = "";
+                    updateDots();
+                }
+            }, 200);
+        }
+    }
+
+    document.querySelectorAll(".btn-num").forEach(btn => {
+        btn.addEventListener("click", () => handleInput(btn.dataset.num));
+    });
+    document.querySelector(".btn-del").addEventListener("click", () => {
+        enteredPin = enteredPin.slice(0, -1); updateDots();
+    });
+    document.querySelector(".btn-clear").addEventListener("click", () => {
+        enteredPin = ""; updateDots();
+    });
+    document.addEventListener("keydown", (e) => {
+        if (document.getElementById("lock-screen").style.display === "none") return;
+        if (e.key >= "0" && e.key <= "9") handleInput(e.key);
+        if (e.key === "Backspace") { enteredPin = enteredPin.slice(0,-1); updateDots(); }
+        if (e.key === "Escape")    { enteredPin = ""; updateDots(); }
+    });
+
+    /* ============================================
+       MAIN BIRTHDAY SETUP
+       ============================================ */
+    let datetxt       = "You Know ,Black hole is the second strongest gravitational pull in the universe, First is still your eyes";
+    let datatxtletter = "You bring so much warmth, joy, and grace to the people lucky enough to know you. I hope this year meets you with soft mornings, brave dreams, loud laughter, and every little thing that makes your heart feel full. May today be as bright and unforgettable as you are. Happy birthday, Sheena. ✨";
+    let titleLetter   = "A Special Message for You";
+
+
+    let charArrDate       = datetxt.split('');
+    let charArrDateLetter = datatxtletter.split('');
+    let charArrTitle      = titleLetter.split('');
+    let currentIndex = 0, currentIndexLetter = 0, currentIndexTitle = 0;
+    let date__of__birth = document.querySelector(".date__of__birth span");
+    let text__letter    = document.querySelector(".text__letter p");
+    let intervalContent, intervalTitle;
+
+    window.addEventListener('click', function() {
+        let music = document.getElementById("bday-audio");
+        if (music && music.paused) music.play().catch(() => {});
+    }, { once: true });
+
+    setTimeout(function(){
+        if (document.getElementById("main-content").style.display === "none") return;
+        let timeDatetxt = setInterval(function(){
+            if (currentIndex < charArrDate.length) {
+                date__of__birth.textContent += charArrDate[currentIndex++];
+            } else { clearInterval(timeDatetxt); }
+        }, 100);
+    }, 3800);
+
+    /* Letter Button */
+    $("#btn__letter").on("click", function(){
+        fireConfetti();
+        $(".box__letter").css("display","flex").hide().fadeIn(400);
+        setTimeout(() => $(".box__letter .letter__border").addClass("active"), 100);
+        setTimeout(function(){
+            intervalTitle = setInterval(function(){
+                if (currentIndexTitle < charArrTitle.length) {
+                    document.querySelector(".title__letter").textContent += charArrTitle[currentIndexTitle++];
+                } else {
+                    let icon = document.createElement("i");
+                    icon.className = "fa-solid fa-heart fa-beat";
+                    icon.style.color = "#ff4d6d";
+                    icon.style.marginLeft = "8px";
+                    document.querySelector(".title__letter").appendChild(icon);
+                    clearInterval(intervalTitle);
+                }
+            }, 100);
+        }, 800);
+        setTimeout(function(){
+            document.querySelector("#heart__letter").classList.add("animationOp");
+            document.querySelector(".love__img").classList.add("animationOp");
+            document.querySelectorAll(".heart").forEach(item => item.classList.add("animation"));
+        }, 1200);
+        setTimeout(function(){
+            intervalContent = setInterval(function(){
+                if (currentIndexLetter < charArrDateLetter.length) {
+                    text__letter.textContent += charArrDateLetter[currentIndexLetter++];
+                } else { clearInterval(intervalContent); }
+            }, 50);
+        }, 2200);
+    });
+
+    $(".box__letter .close").on("click", function(){
+        clearInterval(intervalContent);
+        document.querySelector(".title__letter").textContent = "";
+        text__letter.textContent = "";
+        currentIndexLetter = 0; currentIndexTitle = 0;
+        document.querySelector("#heart__letter").classList.remove("animationOp");
+        document.querySelector(".love__img").classList.remove("animationOp");
+        document.querySelectorAll(".heart").forEach(item => item.classList.remove("animation"));
+        $(".box__letter .letter__border").removeClass("active");
+        setTimeout(() => $(".box__letter").fadeOut(400), 400);
+    });
+
+    /* Cake Modal */
+    $("#btn__cake").on("click", function() {
+        $("#cake-modal").css("display","flex").hide().fadeIn(400);
+        setTimeout(() => $("#cake-modal .letter__border").addClass("active"), 100);
+        $("#flame").css("display","block");
+        $(".wish-text").addClass("hidden");
+    });
+
+    $("#flame").on("click touchstart", function(e) {
+        e.preventDefault();
+        $(this).fadeOut(300);
+        $("#cake-modal").css("background","#000000");
+        $("#cake-modal .letter__border").css({"background":"#0a0a0a","box-shadow":"none","border-color":"#111"});
+        $(".cake-3d").css("filter","brightness(0.1)");
+        $(".instruction, .cake-title").css("opacity","0");
+        setTimeout(() => {
+            $("#cake-modal").css("background","radial-gradient(circle, #240046 0%, #000 100%)");
+            $("#cake-modal .letter__border").addClass("party-mode");
+            $(".cake-3d").css("filter","brightness(1.1) drop-shadow(0 0 15px rgba(255,0,110,0.5))");
+            $(".wish-text").removeClass("hidden").hide().fadeIn();
+            fireConfetti();
+        }, 1500);
+    });
+
+    $(".btn-close-cake").on("click", function(){
+        $("#cake-modal .letter__border").removeClass("active party-mode");
+        setTimeout(() => {
+            $("#cake-modal").fadeOut(400);
+            setTimeout(() => {
+                $("#cake-modal").css("background","");
+                $("#cake-modal .letter__border").css({"background":"","box-shadow":"","border-color":""});
+                $(".cake-3d").css("filter","");
+                $(".instruction, .cake-title").css("opacity","1");
+            }, 400);
+        }, 100);
+    });
+
+    /* ============================================
+       SCRATCH CARD — FIXED VERSION
+       ============================================ */
+    $("#btn__scratch").on("click", function() {
+        // Reset state
+        $("#sc-step1").show();
+        $("#sc-step2").hide();
+        $("#wish-input").val("");
+        $("#wish-sent-msg").hide();
+        $("#send-wish-btn")
+            .html('</i> Send Your Wish 🤟')
+            .css("opacity","1");
+
+        // Show modal first, then init canvas (so offsetWidth is available)
+        $("#scratch-modal").css("display","flex").hide().fadeIn(300, function() {
+            initScratchCard();
+        });
+    });
+
+    $(".btn-close-scratch").on("click", function(){
+        $("#scratch-modal").fadeOut(300);
+    });
+
+    function initScratchCard() {
+        const wrap = document.getElementById("scratch-wrap");
+
+        // Remove old canvas and create fresh one (clears old event listeners)
+        const oldCanvas = document.getElementById("scratch-canvas");
+        if (oldCanvas) oldCanvas.remove();
+        const nc = document.createElement("canvas");
+        nc.id = "scratch-canvas";
+        nc.style.display = "block";
+        nc.style.width = "100%";
+        nc.style.borderRadius = "20px";
+        nc.style.touchAction = "none";
+        wrap.appendChild(nc);
+        const nctx = nc.getContext("2d");
+
+        // Wait two frames so the layout is fully calculated
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            const W = Math.max(wrap.offsetWidth, 280);
+            const H = Math.max(220, Math.round(W * 0.55));
+            nc.width  = W;
+            nc.height = H;
+            nc.style.height   = H + "px";
+            wrap.style.height = H + "px";
+            setupCanvas(nc, nctx, W, H);
+        }));
+    }
+
+    function setupCanvas(nc, nctx, W, H) {
+        /* ---- LAYER 1: revealed message background ---- */
+        const bg = nctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0,   "#ffe0e9");
+        bg.addColorStop(0.5, "#ffc2d1");
+        bg.addColorStop(1,   "#ffb3c6");
+        nctx.fillStyle = bg;
+        nctx.fillRect(0, 0, W, H);
+
+        // Hidden message text
+        nctx.fillStyle = "#ff4d6d";
+        nctx.font = `bold ${Math.round(W * 0.055)}px Poppins, sans-serif`;
+        nctx.textAlign = "center";
+        nctx.textBaseline = "middle";
+        nctx.fillText("🎁 Your Wish Awaits!", W / 2, H / 2 - 14);
+        nctx.font = `${Math.round(W * 0.038)}px Poppins, sans-serif`;
+        nctx.fillStyle = "#e0336a";
+        nctx.fillText("Scratch to reveal ✨", W / 2, H / 2 + 18);
+
+        /* ---- LAYER 2: gold foil overlay ---- */
+        const foil = nctx.createLinearGradient(0, 0, W, H);
+        foil.addColorStop(0,    "#BF953F");
+        foil.addColorStop(0.25, "#FCF6BA");
+        foil.addColorStop(0.5,  "#B38728");
+        foil.addColorStop(0.75, "#FBF5B7");
+        foil.addColorStop(1,    "#AA771C");
+        nctx.fillStyle = foil;
+        nctx.fillRect(0, 0, W, H);
+
+        // Diagonal shimmer lines
+        nctx.strokeStyle = "rgba(255,255,255,0.18)";
+        nctx.lineWidth = 6;
+        for (let x = -H; x < W + H; x += 28) {
+            nctx.beginPath();
+            nctx.moveTo(x, 0);
+            nctx.lineTo(x + H, H);
+            nctx.stroke();
+        }
+
+        // "SCRATCH ME" label on foil
+        nctx.fillStyle = "rgba(255,255,255,0.80)";
+        nctx.font = `bold ${Math.round(W * 0.052)}px Poppins, sans-serif`;
+        nctx.textAlign = "center";
+        nctx.textBaseline = "middle";
+        nctx.fillText("✨  SCRATCH ME  ✨", W / 2, H / 2);
+
+        /* ---- Scratch logic ---- */
+        let isDrawing = false;
+        let isRevealed = false;
+
+        function getPos(e) {
+            const rect  = nc.getBoundingClientRect();
+            const scaleX = nc.width  / rect.width;
+            const scaleY = nc.height / rect.height;
+            const src = e.touches ? e.touches[0] : e;
+            return {
+                x: (src.clientX - rect.left) * scaleX,
+                y: (src.clientY - rect.top)  * scaleY
+            };
+        }
+
+        function doScratch(e) {
+            if (!isDrawing || isRevealed) return;
+            e.preventDefault();
+            const pos = getPos(e);
+            nctx.globalCompositeOperation = "destination-out";
+            nctx.beginPath();
+            nctx.arc(pos.x, pos.y, Math.round(W * 0.07), 0, Math.PI * 2);
+            nctx.fill();
+        }
+
+        function checkReveal() {
+            if (isRevealed) return;
+            const data  = nctx.getImageData(0, 0, nc.width, nc.height).data;
+            let cleared = 0;
+            for (let i = 3; i < data.length; i += 4) {
+                if (data[i] === 0) cleared++;
+            }
+            const pct = cleared / (nc.width * nc.height);
+            if (pct > 0.42) {
+                isRevealed = true;
+                // Fade out the canvas then show wish form
+                $(nc).animate({ opacity: 0 }, 600, function() {
+                    $(this).remove();
+                    $("#sc-step1").slideUp(200, function() {
+                        $("#sc-step2").fadeIn(500);
+                    });
+                    confetti({
+                        particleCount: 130, spread: 80,
+                        origin: { y: 0.6 }, zIndex: 99999,
+                        colors: ['#ff4d6d','#ffd60a','#fff','#ffb3c1']
+                    });
+                });
+            }
+        }
+
+        nc.addEventListener("mousedown",  ()  => { isDrawing = true; });
+        nc.addEventListener("touchstart", ()  => { isDrawing = true; }, { passive: true });
+        nc.addEventListener("mouseup",    ()  => { isDrawing = false; checkReveal(); });
+        nc.addEventListener("touchend",   ()  => { isDrawing = false; checkReveal(); });
+        nc.addEventListener("mouseleave", ()  => { isDrawing = false; });
+        nc.addEventListener("mousemove",  (e) => doScratch(e));
+        nc.addEventListener("touchmove",  (e) => doScratch(e), { passive: false });
+    }
+
+    /* ============================================
+       TELEGRAM WISH SENDER (silent — nothing opens on user side)
+       ============================================ */
+    $(document).on("click", "#send-wish-btn", function() {
+        const wish = $("#wish-input").val().trim();
+        if (!wish) {
+            $("#wish-input").css({
+                "border-color": "#ff4d6d",
+                "box-shadow":   "0 0 0 4px rgba(255,77,109,0.15)"
+            }).focus();
+            return;
+        }
+
+        const $btn = $(this);
+        $btn.html('<i class="fa-solid fa-spinner fa-spin"></i> Sending...').css("opacity","0.8").prop("disabled", true);
+
+        const now = new Date().toLocaleString("en-IN", { dateStyle: "long", timeStyle: "short" });
+        const text = "🎂 *Birthday Wish Received!*\n\n💬 " + wish + "\n\n🕐 " + now + "\n💖 _Sent from your birthday page_";
+
+        const url = "https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage";
+
+        fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                chat_id:    TELEGRAM_CHAT_ID,
+                text:       text,
+                parse_mode: "Markdown"
+            })
+        })
+        .then(res => res.json())
+        .then(function(data) {
+            if (data.ok) {
+                $btn.html('<i class="fa-solid fa-check"></i> Wish Sent! 🎉')
+                    .css({ "opacity":"1", "background":"#128C7E" });
+                $("#wish-sent-msg").text("💌 Your wish has been delivered!").fadeIn(400);
+                confetti({
+                    particleCount: 150, spread: 80,
+                    origin: { y: 0.6 }, zIndex: 99999,
+                    colors: ['#ff4d6d','#ffd60a','#fff','#ffb3c1']
+                });
+            } else {
+                throw new Error(data.description || "Telegram error");
+            }
+        })
+        .catch(function(err) {
+            console.error("Telegram error:", err);
+            $btn.html('<i class="fa-solid fa-xmark"></i> Failed — Try Again')
+                .css({ "opacity":"1", "background":"#e03055" })
+                .prop("disabled", false);
+            $("#wish-sent-msg").text("❌ Something went wrong. Please try again.").fadeIn(400);
+        });
+    });
+
+    /* ============================================
+       FLOATING LOVE NOTES
+       ============================================ */
+    $(".love-note").on("click touchstart", function(e) {
+        e.preventDefault();
+        const msg   = $(this).attr("data-msg");
+        const toast = $("#toast-note");
+        toast.text(msg).fadeIn(300);
+        setTimeout(() => toast.fadeOut(500), 3000);
+    });
+
+    function fireConfetti() {
+        confetti({
+            particleCount: 200, spread: 90,
+            origin: { y: 0.6 },
+            colors: ['#ff4d6d','#ff758f','#fff','#ffd60a'],
+            disableForReducedMotion: true, zIndex: 2000
+        });
+    }
+</script>
+</body>
+</html>
